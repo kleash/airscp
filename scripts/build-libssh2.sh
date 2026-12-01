@@ -9,23 +9,23 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-cmake_version=4.4.3
-openssl_version=3.5.9
+cmake_version=4.5.1
+openssl_version=3.5.10
 # A commit on libssh2's master, not a release: 1.11.1 (October 2024, still the latest release) has CVEs from 2025 and
 # 2026 that only master fixes (CVE-2026-55200, CVE-2026-66032, CVE-2026-66035 and more). security.yml checks this commit
 # against OSV. Move back to a release once one has the fixes.
-libssh2_commit=70864b47b33ba330a6ba0fa5e7da9a9a6da8efb7
+libssh2_commit=dd1546700d0ed8ff7138bc1ccc288286fb3ab2b4
 # name, URL, SHA-256
 downloads=(
     "cmake-$cmake_version-macos-universal.tar.gz"
     "https://github.com/Kitware/CMake/releases/download/v$cmake_version/cmake-$cmake_version-macos-universal.tar.gz"
-    0c5d65251c14cc884bfa16bdbed3c263ce5bffe2e21c0d0d00962cb0610464fa
+    e1fb288543e4eb2a410e385ecebc64323bda51f0205782f2b094ccd5d572ca2d
     "openssl-$openssl_version.tar.gz"
     "https://github.com/openssl/openssl/releases/download/openssl-$openssl_version/openssl-$openssl_version.tar.gz"
-    603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a
+    809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
     "libssh2-$libssh2_commit.tar.gz"
     "https://github.com/libssh2/libssh2/archive/$libssh2_commit.tar.gz"
-    3a4495de43f8d18b180554e18068136b89c7ec3bcffc7580b6d527d042bd9c3c
+    67d20d434055faef76439c6829ab253c892fcdd68d9a9c86cf5824bd8366e6eb
 )
 ios_min=26.0
 macos_min=13.1

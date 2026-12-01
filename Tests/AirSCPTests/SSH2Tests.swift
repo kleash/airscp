@@ -211,7 +211,8 @@ extension TestServer {
         // sshd's process for this connection ends, as when the server goes away.
         let sshd = try String(contentsOfFile: server.root + "/sshd.pid").trimmingCharacters(in: .whitespacesAndNewlines)
         try await run(["/usr/bin/pkill", "-P", sshd])
-        await #expect(throws: AirSCPError.self) { try await ssh2.run("true") }
+        // The connection ends a moment after the process does: a command sent before that still runs.
+        #expect(await eventually { (try? await ssh2.run("true")) == nil })
         if case .disconnected = ssh2.state {} else { Issue.record("state \(ssh2.state)") }
     }
 }

@@ -2,20 +2,20 @@
   "spdxVersion": "SPDX-2.3",
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
-  "name": "AirSCP 2.0.7",
-  "documentNamespace": "https://github.com/kleash/airscp/releases/download/v2.0.7/sbom.spdx.json",
+  "name": "AirSCP 2.0.8",
+  "documentNamespace": "https://github.com/kleash/airscp/releases/download/v2.0.8/sbom.spdx.json",
   "comment": "The third-party code built into AirSCP: in the Mac app FreeRDP and OpenSSL, pinned and checksummed in scripts/build-freerdp.sh; in the iPhone and iPad app libssh2 and the same OpenSSL, pinned in scripts/build-libssh2.sh; all linked statically. AirSCP has no package-manager dependencies. At run time the Mac app also uses the OpenSSH that is part of macOS (/usr/bin/ssh, scp, sftp), which Apple updates with macOS; it isn't shipped with AirSCP. Written by scripts/sbom.sh.",
   "creationInfo": {
-    "created": "2026-11-10T13:25:52Z",
+    "created": "2026-12-01T16:43:02Z",
     "creators": ["Tool: scripts/sbom.sh"]
   },
   "packages": [
     {
       "SPDXID": "SPDXRef-AirSCP",
       "name": "AirSCP",
-      "versionInfo": "2.0.7",
+      "versionInfo": "2.0.8",
       "supplier": "Person: kleash",
-      "downloadLocation": "https://github.com/kleash/airscp/releases/download/v2.0.7/AirSCP-2.0.7.zip",
+      "downloadLocation": "https://github.com/kleash/airscp/releases/download/v2.0.8/AirSCP-2.0.8.zip",
       "homepage": "https://kleash.github.io/airscp/",
       "filesAnalyzed": false,
       "licenseConcluded": "Apache-2.0",
@@ -23,62 +23,62 @@
       "copyrightText": "Copyright 2026 kleash",
       "primaryPackagePurpose": "APPLICATION",
       "externalRefs": [
-        {"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:git/github.com/kleash/airscp@v2.0.7"}
+        {"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:git/github.com/kleash/airscp@v2.0.8"}
       ]
     },
     {
       "SPDXID": "SPDXRef-FreeRDP",
       "name": "FreeRDP",
-      "versionInfo": "3.33.0",
+      "versionInfo": "3.33.1",
       "supplier": "Organization: FreeRDP",
-      "downloadLocation": "https://github.com/FreeRDP/FreeRDP/releases/download/3.33.0/freerdp-3.33.0.tar.gz",
+      "downloadLocation": "https://github.com/FreeRDP/FreeRDP/releases/download/3.33.1/freerdp-3.33.1.tar.gz",
       "homepage": "https://www.freerdp.com",
       "filesAnalyzed": false,
-      "checksums": [{"algorithm": "SHA256", "checksumValue": "80cbcf17a7de00909f2be805c7d93764596cd712046addc18c30594137c0b879"}],
+      "checksums": [{"algorithm": "SHA256", "checksumValue": "4431bbf04d370545cfe2924b9d9f116b95c90c64ff156b2550bbaf82d34e7124"}],
       "licenseConcluded": "Apache-2.0",
       "licenseDeclared": "Apache-2.0",
       "copyrightText": "Copyright the FreeRDP contributors",
       "comment": "The Mac app only: the client library, with one line changed at build time (utils_set_umask leaves the process umask as it is); see scripts/build-freerdp.sh.",
       "primaryPackagePurpose": "LIBRARY",
       "externalRefs": [
-        {"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:git/github.com/freerdp/freerdp@3.33.0"},
-        {"referenceCategory": "SECURITY", "referenceType": "cpe23Type", "referenceLocator": "cpe:2.3:a:freerdp:freerdp:3.33.0:*:*:*:*:*:*:*"}
+        {"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:git/github.com/freerdp/freerdp@3.33.1"},
+        {"referenceCategory": "SECURITY", "referenceType": "cpe23Type", "referenceLocator": "cpe:2.3:a:freerdp:freerdp:3.33.1:*:*:*:*:*:*:*"}
       ]
     },
     {
       "SPDXID": "SPDXRef-OpenSSL",
       "name": "OpenSSL",
-      "versionInfo": "3.5.9",
+      "versionInfo": "3.5.10",
       "supplier": "Organization: OpenSSL",
-      "downloadLocation": "https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz",
+      "downloadLocation": "https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz",
       "homepage": "https://www.openssl.org",
       "filesAnalyzed": false,
-      "checksums": [{"algorithm": "SHA256", "checksumValue": "603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a"}],
+      "checksums": [{"algorithm": "SHA256", "checksumValue": "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"}],
       "licenseConcluded": "Apache-2.0",
       "licenseDeclared": "Apache-2.0",
       "copyrightText": "Copyright The OpenSSL Project Authors",
       "primaryPackagePurpose": "LIBRARY",
       "externalRefs": [
-        {"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:git/github.com/openssl/openssl@openssl-3.5.9"},
-        {"referenceCategory": "SECURITY", "referenceType": "cpe23Type", "referenceLocator": "cpe:2.3:a:openssl:openssl:3.5.9:*:*:*:*:*:*:*"}
+        {"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:git/github.com/openssl/openssl@openssl-3.5.10"},
+        {"referenceCategory": "SECURITY", "referenceType": "cpe23Type", "referenceLocator": "cpe:2.3:a:openssl:openssl:3.5.10:*:*:*:*:*:*:*"}
       ]
     },
     {
       "SPDXID": "SPDXRef-libssh2",
       "name": "libssh2",
-      "versionInfo": "70864b47b33ba330a6ba0fa5e7da9a9a6da8efb7",
+      "versionInfo": "dd1546700d0ed8ff7138bc1ccc288286fb3ab2b4",
       "supplier": "Organization: libssh2",
-      "downloadLocation": "https://github.com/libssh2/libssh2/archive/70864b47b33ba330a6ba0fa5e7da9a9a6da8efb7.tar.gz",
+      "downloadLocation": "https://github.com/libssh2/libssh2/archive/dd1546700d0ed8ff7138bc1ccc288286fb3ab2b4.tar.gz",
       "homepage": "https://libssh2.org",
       "filesAnalyzed": false,
-      "checksums": [{"algorithm": "SHA256", "checksumValue": "3a4495de43f8d18b180554e18068136b89c7ec3bcffc7580b6d527d042bd9c3c"}],
+      "checksums": [{"algorithm": "SHA256", "checksumValue": "67d20d434055faef76439c6829ab253c892fcdd68d9a9c86cf5824bd8366e6eb"}],
       "licenseConcluded": "BSD-3-Clause",
       "licenseDeclared": "BSD-3-Clause",
       "copyrightText": "Copyright the libssh2 contributors",
       "comment": "The iPhone and iPad app only (its SSH, SCP and SFTP), over OpenSSL; see scripts/build-libssh2.sh. A commit on libssh2's master after 1.11.1: the fixes of 1.11.1's CVEs are in no release yet. The Mac app uses macOS's OpenSSH.",
       "primaryPackagePurpose": "LIBRARY",
       "externalRefs": [
-        {"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:git/github.com/libssh2/libssh2@70864b47b33ba330a6ba0fa5e7da9a9a6da8efb7"}
+        {"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:git/github.com/libssh2/libssh2@dd1546700d0ed8ff7138bc1ccc288286fb3ab2b4"}
       ]
     }
   ],
