@@ -1,6 +1,6 @@
 # Porter lab "minimal" and "bastion": Alpine with OpenSSH and BusyBox (ps, tar and gzip; no zip, unzip or python3).
 # No PAM, so passwords go through ssh's "password" method. The user and password come from docker-compose.yml.
-FROM alpine:latest@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
+FROM alpine:latest@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 ARG LAB_USER
 ARG LAB_PASSWORD
 # More packages for one service (the "passwd" one: shadow's setuid passwd; BusyBox's isn't setuid), and for the "sudo"
