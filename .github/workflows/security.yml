@@ -56,7 +56,7 @@ jobs:
           sed -E 's#(pkg:git/github.com/freerdp/freerdp@)[^"]+#\13.5.0#; s#(pkg:git/github.com/openssl/openssl@)[^"]+#\1openssl-3.5.0#' \
             sbom.spdx.json > "$RUNNER_TEMP/old.spdx.json"
           "$RUNNER_TEMP/osv-scanner" scan source --format json -L "$RUNNER_TEMP/old.spdx.json" > "$RUNNER_TEMP/old.json" || true
-          found=$(jq -r '[.results[].packages[] | select(.vulnerabilities | length > 0) | .package.name] | sort | join(" ")' \
+          found=$(jq -r '[.results[].packages[] | select(.vulnerabilities | length > 0) | .package.name | sub(".*/"; "")] | sort | join(" ")' \
             "$RUNNER_TEMP/old.json" || true)
           if [ "$found" != "freerdp openssl" ]; then
             echo "::error::OSV-Scanner flagged '$found' instead of both FreeRDP 3.5.0 and OpenSSL 3.5.0: it can't see these components, so its scan of the SBOM would prove nothing"
