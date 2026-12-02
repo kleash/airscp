@@ -47,8 +47,8 @@ jobs:
       - name: OSV-Scanner 2.6.0
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/osv-scanner" \
-            https://github.com/google/osv-scanner/releases/download/v2.6.0/osv-scanner_linux_amd64
-          echo "ca69b3d3cd08f889a49dc0a383122f71cc528b83803671df5fd874d97485b108  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
+            https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
+          echo "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
           chmod +x "$RUNNER_TEMP/osv-scanner"
 
       - name: OSV-Scanner sees FreeRDP and OpenSSL (their 3.5.0 releases must fail it)
@@ -56,7 +56,7 @@ jobs:
           sed -E 's#(pkg:git/github.com/freerdp/freerdp@)[^"]+#\13.5.0#; s#(pkg:git/github.com/openssl/openssl@)[^"]+#\1openssl-3.5.0#' \
             sbom.spdx.json > "$RUNNER_TEMP/old.spdx.json"
           "$RUNNER_TEMP/osv-scanner" scan source --format json -L "$RUNNER_TEMP/old.spdx.json" > "$RUNNER_TEMP/old.json" || true
-          found=$(jq -r '[.results[].packages[] | select(.vulnerabilities | length > 0) | .package.name] | sort | join(" ")' \
+          found=$(jq -r '[.results[].packages[] | select(.vulnerabilities | length > 0) | .package.name | sub(".*/"; "")] | sort | join(" ")' \
             "$RUNNER_TEMP/old.json" || true)
           if [ "$found" != "freerdp openssl" ]; then
             echo "::error::OSV-Scanner flagged '$found' instead of both FreeRDP 3.5.0 and OpenSSL 3.5.0: it can't see these components, so its scan of the SBOM would prove nothing"

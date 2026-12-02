@@ -10,7 +10,7 @@ cd "$(dirname "$0")/../.."
 
 putty_version=0.85
 putty_sha=13fd4db2936d03b73812a7bcc2a658e4dd29cc776a56c3670a7fc6f1a0ee8af8
-cmake_version=4.4.3
+cmake_version=4.5.1
 out=vendor/puttygen
 [ -x "$out/puttygen" ] && [ "$(cat "$out/version" 2>/dev/null)" = "$putty_version" ] && exit 0
 
