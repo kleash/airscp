@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.."
 
 cmake_version=4.5.1
 openssl_version=3.5.10
-freerdp_version=3.33.1
+freerdp_version=3.34.0
 # name, URL, SHA-256
 downloads=(
     "cmake-$cmake_version-macos-universal.tar.gz"
@@ -23,7 +23,7 @@ downloads=(
     809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
     "freerdp-$freerdp_version.tar.gz"
     "https://github.com/FreeRDP/FreeRDP/releases/download/$freerdp_version/freerdp-$freerdp_version.tar.gz"
-    4431bbf04d370545cfe2924b9d9f116b95c90c64ff156b2550bbaf82d34e7124
+    f76bf5dd164b8ed12b6be1763aec5355614d6424aeeefc26812b869c5734b080
 )
 archs=(arm64 x86_64)
 deployment_target=13.0
@@ -73,6 +73,17 @@ sed -i '' 's|(void)umask(S_IRWXG \| S_IRWXO);|/* AirSCP: the process umask is le
 if ! grep -q "AirSCP: the process umask is left as it is" "$utils"; then
     echo "build-freerdp: couldn't patch utils_set_umask in $utils" >&2
     exit 1
+fi
+# 3.34.0 makes and frees the RemoteApp launch pipe (railIpc) outside the #if defined(CHANNEL_RAIL_CLIENT) that declares
+# it, so it doesn't compile without the RAIL channel, which AirSCP leaves out. Drop the version check once FreeRDP fixes it.
+client=$freerdp_src/client/common/client.c
+if [ "$freerdp_version" = 3.34.0 ]; then
+    sed -i '' -e 's|cctx->railIpc = rail_ipc_new();|/* AirSCP: no RemoteApp channel, no railIpc. */|' \
+        -e 's|if (!cctx->railIpc)|if (FALSE)|' -e 's|rail_ipc_free(cctx->railIpc);||' "$client"
+    if grep -qE 'rail_ipc_new\(\)|rail_ipc_free\(cctx->railIpc\)|!cctx->railIpc' "$client"; then
+        echo "build-freerdp: couldn't patch railIpc in $client" >&2
+        exit 1
+    fi
 fi
 
 for arch in "${archs[@]}"; do

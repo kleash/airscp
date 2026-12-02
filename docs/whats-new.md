@@ -9,8 +9,9 @@ nav_order: 18
 
 A security update. Nothing else changes.
 
-- Remote Desktop uses FreeRDP 3.33.1, which fixes 11 security problems found in 3.33.0. None has a CVE number yet;
-  they are listed in [FreeRDP's security advisories](https://github.com/FreeRDP/FreeRDP/security/advisories).
+- Remote Desktop uses FreeRDP 3.34.0, with the security fixes of 3.33.1 and 3.34.0 (16 advisories so far). None has a
+  CVE number yet; they are listed in
+  [FreeRDP's security advisories](https://github.com/FreeRDP/FreeRDP/security/advisories).
 - Remote Desktop, the Certificate Manager and the iPhone and iPad app use OpenSSL 3.5.10. It fixes CVE-2026-35190,
   CVE-2026-84785, CVE-2026-84786, CVE-2026-88822, CVE-2026-88823, CVE-2026-95691, CVE-2026-95692, CVE-2026-107493,
   CVE-2026-107494, CVE-2026-107496, CVE-2026-120666, CVE-2026-121482 and CVE-2026-124709 (all rated low).

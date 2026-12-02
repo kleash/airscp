@@ -6,7 +6,7 @@
   "documentNamespace": "https://github.com/kleash/airscp/releases/download/v2.0.8/sbom.spdx.json",
   "comment": "The third-party code built into AirSCP: in the Mac app FreeRDP and OpenSSL, pinned and checksummed in scripts/build-freerdp.sh; in the iPhone and iPad app libssh2 and the same OpenSSL, pinned in scripts/build-libssh2.sh; all linked statically. AirSCP has no package-manager dependencies. At run time the Mac app also uses the OpenSSH that is part of macOS (/usr/bin/ssh, scp, sftp), which Apple updates with macOS; it isn't shipped with AirSCP. Written by scripts/sbom.sh.",
   "creationInfo": {
-    "created": "2026-12-01T16:43:02Z",
+    "created": "2026-12-02T01:22:06Z",
     "creators": ["Tool: scripts/sbom.sh"]
   },
   "packages": [
@@ -29,20 +29,20 @@
     {
       "SPDXID": "SPDXRef-FreeRDP",
       "name": "FreeRDP",
-      "versionInfo": "3.33.1",
+      "versionInfo": "3.34.0",
       "supplier": "Organization: FreeRDP",
-      "downloadLocation": "https://github.com/FreeRDP/FreeRDP/releases/download/3.33.1/freerdp-3.33.1.tar.gz",
+      "downloadLocation": "https://github.com/FreeRDP/FreeRDP/releases/download/3.34.0/freerdp-3.34.0.tar.gz",
       "homepage": "https://www.freerdp.com",
       "filesAnalyzed": false,
-      "checksums": [{"algorithm": "SHA256", "checksumValue": "4431bbf04d370545cfe2924b9d9f116b95c90c64ff156b2550bbaf82d34e7124"}],
+      "checksums": [{"algorithm": "SHA256", "checksumValue": "f76bf5dd164b8ed12b6be1763aec5355614d6424aeeefc26812b869c5734b080"}],
       "licenseConcluded": "Apache-2.0",
       "licenseDeclared": "Apache-2.0",
       "copyrightText": "Copyright the FreeRDP contributors",
       "comment": "The Mac app only: the client library, with one line changed at build time (utils_set_umask leaves the process umask as it is); see scripts/build-freerdp.sh.",
       "primaryPackagePurpose": "LIBRARY",
       "externalRefs": [
-        {"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:git/github.com/freerdp/freerdp@3.33.1"},
-        {"referenceCategory": "SECURITY", "referenceType": "cpe23Type", "referenceLocator": "cpe:2.3:a:freerdp:freerdp:3.33.1:*:*:*:*:*:*:*"}
+        {"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:git/github.com/freerdp/freerdp@3.34.0"},
+        {"referenceCategory": "SECURITY", "referenceType": "cpe23Type", "referenceLocator": "cpe:2.3:a:freerdp:freerdp:3.34.0:*:*:*:*:*:*:*"}
       ]
     },
     {
