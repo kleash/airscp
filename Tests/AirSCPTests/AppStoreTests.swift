@@ -54,3 +54,31 @@ import Testing
     // ssh reads % in these as its tokens.
     #expect(OpenSSH.folderDefaults("/k%h", for: host) == ["-o", "UserKnownHostsFile=/k%%h/known_hosts"])
 }
+
+/// The App Store version's pty keeps its default cooked termios (OPOST/ONLCR/ECHO) at launch so ssh forwards cooked
+/// modes in its pty-req, then switches to raw mode once the first output arrives.
+@MainActor @Test func deferredRawModeKeepsCookedTermiosUntilFirstOutput() async throws {
+    let screen = TerminalScreen(columns: 120, rows: 20)
+    // Print termios before any prior output, wait for a single byte from the parent, then print termios again.
+    let script = """
+    python3 -c '
+    import sys, termios
+    def flags():
+        a = termios.tcgetattr(0)
+        return f"opost={int(bool(a[1] & termios.OPOST))} onlcr={int(bool(a[1] & termios.ONLCR))} echo={int(bool(a[3] & termios.ECHO))} icanon={int(bool(a[3] & termios.ICANON))}"
+    sys.stdout.write("BEFORE:" + flags() + "\\n")
+    sys.stdout.flush()
+    sys.stdin.read(1)
+    sys.stdout.write("AFTER:" + flags() + "\\r\\n")
+    sys.stdout.flush()
+    '
+    """
+    let session = try TerminalSession(["/bin/sh", "-c", script], environment: [:], screen: screen,
+                                      setRawModeOnFirstOutput: true)
+    defer { session.close() }
+    #expect(await eventually(timeout: 10) { screen.text.contains("BEFORE:") }, "\(screen.text)")
+    #expect(screen.text.contains("BEFORE:opost=1 onlcr=1 echo=1 icanon=1"), "\(screen.text)")
+    session.send("x")
+    #expect(await eventually(timeout: 10) { screen.text.contains("AFTER:") }, "\(screen.text)")
+    #expect(screen.text.contains("AFTER:opost=0 onlcr=1 echo=0 icanon=0"), "\(screen.text)")
+}

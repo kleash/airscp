@@ -25,7 +25,20 @@ public final class TerminalSession {
     private var shell: RemoteShell?
 
     /// Starts `argv` on a terminal of the screen's size. Throws when it can't start.
-    public init(_ argv: [String], environment: [String: String], screen: TerminalScreen) throws {
+    public convenience init(_ argv: [String], environment: [String: String], screen: TerminalScreen) throws {
+        #if APPSTORE
+        try self.init(argv, environment: environment, screen: screen, setRawModeOnFirstOutput: true)
+        #else
+        try self.init(argv, environment: environment, screen: screen, setRawModeOnFirstOutput: false)
+        #endif
+    }
+
+    /// Starts `argv` on a terminal of the screen's size. `setRawModeOnFirstOutput`: the App Store sandbox refuses
+    /// ssh's own switch of its terminal to raw mode (an ioctl on the terminal's side), so the master sets ssh's raw
+    /// mode instead — only after the first output arrives, once ssh has read the default cooked termios (including
+    /// OPOST/ONLCR) to forward to the server in its pty-req (setting it right after forkpty forwards -opost and
+    /// staircases remote output).
+    init(_ argv: [String], environment: [String: String], screen: TerminalScreen, setRawModeOnFirstOutput: Bool) throws {
         self.screen = screen
         var environment = environment
         environment["TERM"] = "xterm-256color"
@@ -33,22 +46,12 @@ public final class TerminalSession {
         environment["LANG"] = environment["LANG"] ?? "en_US.UTF-8"
         (pid, master) = try Runner.spawnOnTerminal(argv, environment: environment, columns: screen.columns, rows: screen.rows)
         _ = fcntl(master, F_SETFL, fcntl(master, F_GETFL) | O_NONBLOCK)
-        #if APPSTORE
-        // The sandbox refuses ssh's own switch of its terminal to raw mode (an ioctl on the terminal's side): ssh's
-        // settings, made from the master's side, which it allows. Else every key would be echoed here as well.
-        var tio = termios()
-        if tcgetattr(master, &tio) == 0 {
-            tio.c_iflag = (tio.c_iflag | tcflag_t(IGNPAR)) & ~tcflag_t(ISTRIP | INLCR | IGNCR | ICRNL | IXON | IXANY | IXOFF)
-            tio.c_lflag &= ~tcflag_t(ISIG | ICANON | ECHO | ECHOE | ECHOK | ECHONL | IEXTEN)
-            tio.c_oflag &= ~tcflag_t(OPOST)
-            tcsetattr(master, TCSANOW, &tio)
-        }
-        #endif
         running = true
         let reader = DispatchSource.makeReadSource(fileDescriptor: master, queue: queue)
         let exitWatch = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: queue)
         (self.reader, self.exitWatch) = (reader, exitWatch)
         let fd = master
+        var rawModePending = setRawModeOnFirstOutput
         reader.setEventHandler { [weak self] in
             let arrived = Date()  // not when the main queue gets to it: a command's time comes from its marks'
             var buffer = [UInt8](repeating: 0, count: 65536)
@@ -63,6 +66,10 @@ public final class TerminalSession {
                 }
             }
             guard !data.isEmpty else { return }
+            if rawModePending {
+                rawModePending = false
+                Self.setRawMode(fd)
+            }
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.screen.feed(data, arrived: arrived)
@@ -165,6 +172,16 @@ public final class TerminalSession {
         if running { kill(pid, SIGHUP) }
         reader.cancel()
         Darwin.close(master)
+    }
+
+    /// Switches the local pty to ssh's raw mode from the master's side.
+    static func setRawMode(_ fd: Int32) {
+        var tio = termios()
+        guard tcgetattr(fd, &tio) == 0 else { return }
+        tio.c_iflag = (tio.c_iflag | tcflag_t(IGNPAR)) & ~tcflag_t(ISTRIP | INLCR | IGNCR | ICRNL | IXON | IXANY | IXOFF)
+        tio.c_lflag &= ~tcflag_t(ISIG | ICANON | ECHO | ECHOE | ECHOK | ECHONL | IEXTEN)
+        tio.c_oflag &= ~tcflag_t(OPOST)
+        tcsetattr(fd, TCSANOW, &tio)
     }
 }
 
