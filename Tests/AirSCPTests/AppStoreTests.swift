@@ -59,17 +59,17 @@ import Testing
 /// warnings, then switches to raw mode once the first stdout output arrives on the pty.
 @MainActor @Test func deferredRawModeKeepsCookedTermiosUntilFirstOutput() async throws {
     let screen = TerminalScreen(columns: 120, rows: 20)
-    // Print to stderr first (like ssh banners/warnings), wait for a line so the parent can observe stderr without
-    // triggering raw mode, then print termios to stdout, wait for a single byte, and print termios again.
+    // Print to stderr first (like ssh banners/warnings), wait so the parent can observe stderr without triggering raw
+    // mode, then print termios to stdout, wait for a single byte, and print termios again.
     let script = """
     python3 -c '
-    import sys, termios
+    import sys, termios, time
     def flags():
         a = termios.tcgetattr(0)
         return f"opost={int(bool(a[1] & termios.OPOST))} onlcr={int(bool(a[1] & termios.ONLCR))} echo={int(bool(a[3] & termios.ECHO))} icanon={int(bool(a[3] & termios.ICANON))}"
     sys.stderr.write("BANNER-1\\nBANNER-2\\n")
     sys.stderr.flush()
-    sys.stdin.readline()
+    time.sleep(1)
     sys.stdout.write("BEFORE:" + flags() + "\\n")
     sys.stdout.flush()
     sys.stdin.read(1)
@@ -83,8 +83,7 @@ import Testing
     #expect(await eventually(timeout: 10) { screen.text.contains("BANNER-2") }, "\(screen.text)")
     // Bare LFs on stderr are normalized to CRLF so banners/warnings are left-aligned too.
     #expect(screen.lines.map(\.text).contains("BANNER-1") && screen.lines.map(\.text).contains("BANNER-2"), "\(screen.text)")
-    // Still in canonical cooked mode after stderr: send a line to unblock readline().
-    session.send("go\r")
+    // Still in cooked mode after stderr.
     #expect(await eventually(timeout: 10) { screen.text.contains("BEFORE:") }, "\(screen.text)")
     #expect(screen.text.contains("BEFORE:opost=1 onlcr=1 echo=1 icanon=1"), "\(screen.text)")
     session.send("x")
@@ -119,4 +118,28 @@ import Testing
         #expect(lines.contains("ROW-ONE") && lines.contains("ROW-TWO"), "\(lines)")
         #expect(!screen.text.contains("-opost"), "remote pty got -opost: \(screen.text)")
     }
+}
+
+/// Keys typed before ssh has read the terminal's modes (an agent types in the moment the tab opens) must not switch it to
+/// raw mode by their echo: they wait for the first output, and are shown once, by the program.
+@MainActor @Test func keysTypedAtOnceDontSetRawModeEarly() async throws {
+    let screen = TerminalScreen(columns: 120, rows: 20)
+    let session = try TerminalSession(["/bin/sh", "-c", "sleep 0.4; stty -a | grep -ow -e -opost -e opost; read x; echo \"got $x\""],
+                                      environment: [:], screen: screen, setRawModeOnFirstOutput: true)
+    defer { session.close() }
+    session.send("early\n")
+    #expect(await eventually(timeout: 10) { screen.text.contains("got early") }, "\(screen.text)")
+    #expect(screen.lines.map(\.text).contains("opost"), "\(screen.text)")
+    #expect(screen.text.components(separatedBy: "early").count == 2, "\(screen.text)")
+}
+
+/// A program that prints nothing before it reads still gets what is typed, and ⌃C as a key (ssh passes it on): not as a
+/// signal that ends ssh itself.
+@MainActor @Test func aSilentProgramGetsItsInput() async throws {
+    let screen = TerminalScreen(columns: 120, rows: 20)
+    let session = try TerminalSession(["/bin/sh", "-c", "read x; printf 'got %s' \"$x\" | od -An -c"], environment: [:],
+                                      screen: screen, setRawModeOnFirstOutput: true)
+    defer { session.close() }
+    session.send("a\u{03}b\n")
+    #expect(await eventually(timeout: 10) { screen.text.contains("g   o   t       a 003   b") }, "\(screen.text)")
 }
