@@ -19,6 +19,7 @@ public final class TerminalSession {
 
     private let master: Int32
     private let reader: DispatchSourceRead?
+    private let errorReader: DispatchSourceRead?
     private let exitWatch: DispatchSourceProcess?
     private let queue = DispatchQueue(label: "AirSCP terminal")
     /// The server's terminal, over a transport; nil for a program on this Mac.
@@ -35,21 +36,39 @@ public final class TerminalSession {
 
     /// Starts `argv` on a terminal of the screen's size. `setRawModeOnFirstOutput`: the App Store sandbox refuses
     /// ssh's own switch of its terminal to raw mode (an ioctl on the terminal's side), so the master sets ssh's raw
-    /// mode instead — only after the first output arrives, once ssh has read the default cooked termios (including
-    /// OPOST/ONLCR) to forward to the server in its pty-req (setting it right after forkpty forwards -opost and
-    /// staircases remote output).
+    /// mode instead — only after the first stdout byte arrives on the pty, once ssh has read the default cooked termios
+    /// (including OPOST/ONLCR) to forward to the server in its pty-req. ssh's own banners and warnings go to stderr,
+    /// which is read from a separate pipe so they still display without triggering raw mode early.
     init(_ argv: [String], environment: [String: String], screen: TerminalScreen, setRawModeOnFirstOutput: Bool) throws {
         self.screen = screen
         var environment = environment
         environment["TERM"] = "xterm-256color"
         environment["COLORTERM"] = "truecolor"
         environment["LANG"] = environment["LANG"] ?? "en_US.UTF-8"
-        (pid, master) = try Runner.spawnOnTerminal(argv, environment: environment, columns: screen.columns, rows: screen.rows)
+        var errRead: Int32 = -1, errWrite: Int32 = -1
+        if setRawModeOnFirstOutput {
+            var fds: [Int32] = [-1, -1]
+            if pipe(&fds) == 0 {
+                (errRead, errWrite) = (fds[0], fds[1])
+                _ = fcntl(errRead, F_SETFD, FD_CLOEXEC)
+                _ = fcntl(errRead, F_SETFL, fcntl(errRead, F_GETFL) | O_NONBLOCK)
+            }
+        }
+        do {
+            (pid, master) = try Runner.spawnOnTerminal(argv, environment: environment, columns: screen.columns,
+                                                       rows: screen.rows, stderr: errWrite)
+        } catch {
+            if errRead >= 0 { Darwin.close(errRead) }
+            if errWrite >= 0 { Darwin.close(errWrite) }
+            throw error
+        }
+        if errWrite >= 0 { Darwin.close(errWrite) }
         _ = fcntl(master, F_SETFL, fcntl(master, F_GETFL) | O_NONBLOCK)
         running = true
         let reader = DispatchSource.makeReadSource(fileDescriptor: master, queue: queue)
+        let errSource = errRead >= 0 ? DispatchSource.makeReadSource(fileDescriptor: errRead, queue: queue) : nil
         let exitWatch = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: queue)
-        (self.reader, self.exitWatch) = (reader, exitWatch)
+        (self.reader, self.errorReader, self.exitWatch) = (reader, errSource, exitWatch)
         let fd = master
         var rawModePending = setRawModeOnFirstOutput
         reader.setEventHandler { [weak self] in
@@ -76,6 +95,40 @@ public final class TerminalSession {
                 self.onChange()
             }
         }
+        if let errSource {
+            var previousWasCR = false
+            errSource.setEventHandler { [weak self] in
+                let arrived = Date()
+                var buffer = [UInt8](repeating: 0, count: 16384)
+                var data = Data()
+                var eof = false
+                while true {
+                    let count = read(errRead, &buffer, buffer.count)
+                    if count > 0 {
+                        // A pipe doesn't have the pty's ONLCR, so turn bare LF into CRLF for the screen.
+                        for byte in buffer[0..<count] {
+                            if byte == 0x0A && !previousWasCR { data.append(0x0D) }
+                            data.append(byte)
+                            previousWasCR = byte == 0x0D
+                        }
+                        if data.count >= 1 << 20 { break }
+                    } else {
+                        if count == 0 { eof = true }
+                        break
+                    }
+                }
+                if !data.isEmpty {
+                    DispatchQueue.main.async {
+                        guard let self else { return }
+                        self.screen.feed(data, arrived: arrived)
+                        self.onChange()
+                    }
+                }
+                if eof { errSource.cancel() }
+            }
+            errSource.setCancelHandler { Darwin.close(errRead) }
+            errSource.resume()
+        }
         let child = pid
         exitWatch.setEventHandler { [weak self] in
             var status: Int32 = 0
@@ -101,6 +154,7 @@ public final class TerminalSession {
         pid = 0
         master = -1
         reader = nil
+        errorReader = nil
         exitWatch = nil
         // On the main actor: what the server sends (main queue too) comes after `shell` is set.
         shell = try await transport.shell(command, columns: screen.columns, rows: screen.rows, output: { [weak self] data in
@@ -171,6 +225,7 @@ public final class TerminalSession {
         guard let reader, !reader.isCancelled else { return }
         if running { kill(pid, SIGHUP) }
         reader.cancel()
+        if let errorReader, !errorReader.isCancelled { errorReader.cancel() }
         Darwin.close(master)
     }
 
