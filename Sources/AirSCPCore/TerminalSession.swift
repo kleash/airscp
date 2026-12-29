@@ -22,6 +22,11 @@ public final class TerminalSession {
     private let errorReader: DispatchSourceRead?
     private let exitWatch: DispatchSourceProcess?
     private let queue = DispatchQueue(label: "AirSCP terminal")
+    /// What was typed before the switch to raw mode, nil once it is made (on `queue`): the terminal would echo it, and that
+    /// echo would count as the first output.
+    private var held: Data?
+    /// Until then at most: a program that prints nothing before it reads must get its input too.
+    private var holdUntil = DispatchTime.now()
     /// The server's terminal, over a transport; nil for a program on this Mac.
     private var shell: RemoteShell?
 
@@ -48,9 +53,8 @@ public final class TerminalSession {
         var errRead: Int32 = -1, errWrite: Int32 = -1
         if setRawModeOnFirstOutput {
             var fds: [Int32] = [-1, -1]
-            if pipe(&fds) == 0 {
+            if Runner.makePipe(&fds) {
                 (errRead, errWrite) = (fds[0], fds[1])
-                _ = fcntl(errRead, F_SETFD, FD_CLOEXEC)
                 _ = fcntl(errRead, F_SETFL, fcntl(errRead, F_GETFL) | O_NONBLOCK)
             }
         }
@@ -70,7 +74,10 @@ public final class TerminalSession {
         let exitWatch = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: queue)
         (self.reader, self.errorReader, self.exitWatch) = (reader, errSource, exitWatch)
         let fd = master
-        var rawModePending = setRawModeOnFirstOutput
+        if setRawModeOnFirstOutput {
+            (held, holdUntil) = (Data(), .now() + 1)
+            queue.asyncAfter(deadline: holdUntil) { [weak self] in if self?.held?.isEmpty == false { self?.release() } }
+        }
         reader.setEventHandler { [weak self] in
             let arrived = Date()  // not when the main queue gets to it: a command's time comes from its marks'
             var buffer = [UInt8](repeating: 0, count: 65536)
@@ -85,10 +92,7 @@ public final class TerminalSession {
                 }
             }
             guard !data.isEmpty else { return }
-            if rawModePending {
-                rawModePending = false
-                Self.setRawMode(fd)
-            }
+            self?.release()
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.screen.feed(data, arrived: arrived)
@@ -181,21 +185,35 @@ public final class TerminalSession {
     public func send(_ data: Data) {
         guard running, !data.isEmpty else { return }
         if let shell { return shell.write(data) }
-        let fd = master
-        queue.async {
-            var offset = 0
-            data.withUnsafeBytes { bytes in
-                var waits = 0
-                while offset < bytes.count {
-                    let written = write(fd, bytes.baseAddress! + offset, bytes.count - offset)
-                    if written > 0 {
-                        offset += written
-                    } else if written < 0 && (errno == EAGAIN || errno == EINTR) && waits < 2000 {
-                        waits += 1
-                        usleep(1000)  // the program reads slower than a big paste comes
-                    } else {
-                        return
-                    }
+        queue.async { [self] in
+            guard held != nil else { return write(data) }
+            held?.append(data)
+            if .now() >= holdUntil { release() }
+        }
+    }
+
+    /// On `queue`: sets raw mode and writes what was typed before it, once.
+    private func release() {
+        guard let typed = held else { return }
+        held = nil
+        Self.setRawMode(master)
+        if !typed.isEmpty { write(typed) }
+    }
+
+    /// On `queue`.
+    private func write(_ data: Data) {
+        var offset = 0
+        data.withUnsafeBytes { bytes in
+            var waits = 0
+            while offset < bytes.count {
+                let written = Darwin.write(master, bytes.baseAddress! + offset, bytes.count - offset)
+                if written > 0 {
+                    offset += written
+                } else if written < 0 && (errno == EAGAIN || errno == EINTR) && waits < 2000 {
+                    waits += 1
+                    usleep(1000)  // the program reads slower than a big paste comes
+                } else {
+                    return
                 }
             }
         }
