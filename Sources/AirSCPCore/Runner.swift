@@ -458,7 +458,7 @@ public enum Runner {
     /// A connected pair of sockets, used like a pipe ([0] reads, [1] writes), whose ends are not inherited by children
     /// that don't ask for them. Not a pipe: when the system's pipe buffers run short (another app holding thousands of
     /// pipes is enough), each pipe read returns 512 bytes, and ssh then moves streams ten times slower.
-    private static func makePipe(_ fds: inout [Int32]) -> Bool {
+    static func makePipe(_ fds: inout [Int32]) -> Bool {
         guard socketpair(AF_UNIX, SOCK_STREAM, 0, &fds) == 0 else { return false }
         fds.forEach { _ = fcntl($0, F_SETFD, FD_CLOEXEC) }
         return true
