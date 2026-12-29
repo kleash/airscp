@@ -3992,6 +3992,14 @@ Source: https://kleash.github.io/airscp/whats-new.html
 
 # What's new
 
+## AirSCP 2.0.9
+
+A security update. Nothing else changes.
+
+- Remote Desktop uses FreeRDP 3.35.1, which fixes
+  [GHSA-j42h-58pj-5pfj](https://github.com/FreeRDP/FreeRDP/security/advisories/GHSA-j42h-58pj-5pfj). FreeRDP has not
+  published the details yet.
+
 ## AirSCP 2.0.8
 
 A security update. Nothing else changes.
