@@ -559,14 +559,14 @@ public enum Runner {
         return env
     }
 
-    /// Starts `argv` on a new pseudo-terminal of `columns` × `rows` (its standard input, output and error), for AirSCP's
-    /// own terminal: returns the child's pid and the terminal's master side (close-on-exec), which the caller reads,
-    /// writes, resizes (`cpty_resize`), closes and waits for.
-    public static func spawnOnTerminal(_ argv: [String], environment: [String: String], columns: Int, rows: Int) throws
-        -> (pid: pid_t, master: Int32) {
+    /// Starts `argv` on a new pseudo-terminal of `columns` × `rows` (its standard input, output and error, unless
+    /// `stderr` is given), for AirSCP's own terminal: returns the child's pid and the terminal's master side
+    /// (close-on-exec), which the caller reads, writes, resizes (`cpty_resize`), closes and waits for.
+    public static func spawnOnTerminal(_ argv: [String], environment: [String: String], columns: Int, rows: Int,
+                                       stderr: Int32 = -1) throws -> (pid: pid_t, master: Int32) {
         let (cArgs, cEnv) = cStrings(argv, environment: environment, debug: false)
         var master: Int32 = -1
-        let pid = cpty_spawn(argv[0], cArgs, cEnv, -1, -1, UInt16(clamping: columns), UInt16(clamping: rows), &master)
+        let pid = cpty_spawn(argv[0], cArgs, cEnv, -1, stderr, UInt16(clamping: columns), UInt16(clamping: rows), &master)
         let failure = errno
         freeCStrings(cArgs, cEnv)
         guard pid > 0, master >= 0 else {
