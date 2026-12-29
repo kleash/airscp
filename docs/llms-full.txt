@@ -3992,6 +3992,13 @@ Source: https://kleash.github.io/airscp/whats-new.html
 
 # What's new
 
+## AirSCP 2.0.10
+
+- **Mac App Store version: the built-in terminal works.** What you type shows, Ctrl-C reaches the program, hidden
+  passwords can be entered, and lines start at the left. Thanks to [jfhuang98](https://github.com/jfhuang98), who found
+  the cause and fixed it.
+- The version from GitHub and Homebrew was not affected; nothing changes in it.
+
 ## AirSCP 2.0.9
 
 A security update. Nothing else changes.
