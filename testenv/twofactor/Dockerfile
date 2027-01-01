@@ -2,7 +2,7 @@
 # Authenticator's module, as real two-factor servers ask it).
 #   dev  the lab key, then the 6-digit TOTP code of the secret GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ (the bytes
 #        "12345678901234567890", RFC 6238's test key): any authenticator app, or the tests' Lab.verificationCode().
-FROM debian:stable-slim@sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab
+FROM debian:stable-slim@sha256:09afc6087a444deec19abd798c3329eb75ced50e45e37455e4fe638ef4bc84db
 
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends openssh-server libpam-google-authenticator \
